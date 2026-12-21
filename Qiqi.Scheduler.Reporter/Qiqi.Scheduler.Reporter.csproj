@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net6.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <NoWarn>$(NoWarn);NETSDK1138</NoWarn>
+        <PackageId>Qiqi.Scheduler.Reporter</PackageId>
+        <Version>1.0.0</Version>
+        <Description>Pod 资源采集上报类库。业务服务引入后自动向 Redis 上报 CPU、内存、线程池等负载指标，供调度器实时选取最低负载 Pod，实现基于真实负载的软负载均衡。</Description>
+        <PackageTags>scheduler;load-balance;redis;kubernetes;pod</PackageTags>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="..\README.md" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.Configuration" Version="6.0.1" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="6.0.1" />
+        <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="6.0.0" />
+        <PackageReference Include="StackExchange.Redis" Version="2.7.33" />
+    </ItemGroup>
+
+</Project>

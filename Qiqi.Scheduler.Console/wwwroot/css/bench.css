@@ -1,0 +1,164 @@
+/* ===== 在线压测独立页样式（纵向铺满：配置 → 用例表 → 结果表） ===== */
+body{overflow:auto;height:auto;min-height:100vh;background:#f0f2f5}
+.bench-page{max-width:1500px;margin:0 auto;padding:16px 20px 40px;display:flex;flex-direction:column;gap:14px}
+
+/* 通用面板 */
+.panel{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden}
+.panel-head{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid #f0f0f0}
+.panel-head h3{font-size:14px;font-weight:600;color:#1d1d1f}
+.panel-head .panel-sub{font-size:12px;color:#9ca3af}
+.panel-head .btn-add-case{margin-left:auto}
+
+/* 配置行 */
+.bench-config{padding:16px 18px}
+.bc-row{display:grid;grid-template-columns:1fr 1fr auto;gap:16px;align-items:end}
+.bc-field{display:flex;flex-direction:column;min-width:0}
+.bc-field label{font-size:12px;font-weight:600;color:#6b7280;margin-bottom:5px}
+.bench-mock-status{font-size:12px;margin-top:6px;padding:6px 10px;border-radius:7px;display:none}
+.bench-mock-status.ok{display:block;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+.bench-mock-status.err{display:block;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+.bc-actions{display:flex;flex-direction:row;align-items:center;gap:10px;min-width:0}
+.bench-tip{font-size:12px;color:#9ca3af;white-space:nowrap;margin-top:10px;min-height:16px}
+
+/* 表单控件统一外观 */
+select,.bench-page input[type=text],.bench-page input[type=number]{
+  padding:7px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;
+  background:#fff;color:#1d1d1f;color-scheme:light;outline:none;transition:border-color .15s,box-shadow .15s;
+}
+select{appearance:none;-webkit-appearance:none;padding-right:30px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%236b7280' d='M4 6l4 4 4-4z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;background-size:14px}
+select option{background:#fff;color:#1d1d1f}
+select:focus,.bench-page input:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+
+/* 表格通用 */
+.tbl-wrap{overflow-x:auto}
+.cases-table,.results-table{width:100%;border-collapse:collapse;font-size:13px}
+.cases-table th,.results-table th{padding:9px 12px;text-align:left;font-size:11px;font-weight:600;color:#9ca3af;
+  text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid #eef0f4;background:#fafbfc;white-space:nowrap}
+.cases-table td,.results-table td{padding:7px 12px;border-bottom:1px solid #f5f6f8;vertical-align:middle}
+.cases-table tbody tr:hover,.results-table tbody tr:hover{background:#f9fafb}
+.cases-table input,.cases-table select{padding:5px 8px;font-size:12px;border-radius:6px}
+.cases-table .c-name input{width:100%;font-weight:600}
+.c-name{min-width:160px}
+.c-num,.r-num{width:88px}
+.c-num input{width:100%}
+.c-md{width:96px}
+.c-assert{width:128px}
+.c-md select{width:100%}
+.c-act,.r-act{width:44px;text-align:center}
+.case-del{background:none;border:none;color:#9ca3af;cursor:pointer;font-size:14px;padding:2px 6px}
+.case-del:hover{color:#dc2626}
+
+/* 结果表 */
+.results-table .r-name{font-weight:600;color:#1d1d1f;min-width:200px}
+.results-table .r-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.results-table .r-warn{color:#d97706;font-weight:600}
+.results-table .r-bad{color:#dc2626;font-weight:600}
+.results-table .r-pass{color:#059669;font-weight:600}
+.results-table .r-row.r-error td{color:#dc2626}
+.results-table .btn-xs{padding:2px 10px}
+
+/* 详情弹窗：用例结论横幅 */
+.case-verdict{font-size:13px;border-radius:9px;padding:9px 14px}
+.case-verdict.cv-pass{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+.case-verdict.cv-fail{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+.case-verdict .cv-sub{color:#6b7280;font-weight:400}
+
+/* 报告简介卡 */
+.report-intro{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 16px;margin:12px 18px 14px}
+.report-intro .ri-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.report-intro .ri-label{color:#9ca3af;font-weight:600}
+.report-intro b{color:#1d1d1f;margin-right:10px}
+.report-intro .ri-bad{color:#dc2626}
+.report-intro .btn{margin-left:auto}
+.bench-empty{color:#9ca3af;font-size:13px;text-align:center;padding:36px 0}
+
+/* 按钮 */
+.btn-primary{background:#4338ca;color:#fff;border:none;border-radius:8px;padding:9px 22px;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s}
+.btn-primary:hover:not(:disabled){background:#3730a3;color:#fff}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed}
+.btn-ghost{background:#fff;border:1px solid #d1d5db;border-radius:8px;padding:8px 16px;font-size:13px;cursor:pointer}
+.btn-ghost:hover{background:#eef2ff;border-color:#c7d2fe;color:#4338ca}
+.btn-add-case{background:#fff;border:1px dashed #c7cbd4;border-radius:8px;padding:6px 14px;font-size:12px;color:#6b7280;cursor:pointer;transition:all .15s}
+.btn-add-case:hover{border-color:#6366f1;color:#4338ca;background:#eef2ff}
+
+/* 居中弹窗（报告 / 用例详情共用） */
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:400;display:flex;align-items:center;justify-content:center;padding:24px}
+.modal-card{background:#fff;border-radius:14px;width:min(900px,94vw);max-height:84vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid #eef0f4;flex-shrink:0}
+.modal-head h3{font-size:15px;font-weight:600;color:#1d1d1f}
+.modal-actions{display:flex;gap:8px;align-items:center}
+.modal-body{padding:18px 22px;overflow-y:auto;font-size:13px;line-height:1.7;color:#1d1d1f}
+.bench-sub{font-size:12px;color:#9ca3af;font-weight:400;margin-left:8px}
+
+/* 弹窗内 Markdown */
+.modal-body h1{font-size:18px;border-bottom:1px solid #e5e7eb;padding-bottom:8px;margin-bottom:12px}
+.modal-body h2{font-size:15px;margin:18px 0 8px;padding-bottom:6px;border-bottom:1px solid #f0f0f0}
+.modal-body h3{font-size:14px;margin:14px 0 6px}
+.modal-body table{border-collapse:collapse;margin:8px 0;font-size:12px}
+.modal-body th,.modal-body td{border:1px solid #e5e7eb;padding:6px 10px;white-space:nowrap}
+.modal-body th{background:#f9fafb}
+.modal-body blockquote{border-left:3px solid #d1d5db;margin:8px 0;padding:4px 12px;color:#6b7280}
+
+/* 弹窗内指标卡 */
+.bench-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.metric-card{background:#f9fafb;border:1px solid #f0f0f0;border-radius:9px;padding:10px 12px}
+.metric-card .m-label{font-size:11px;color:#9ca3af;font-weight:600;margin-bottom:4px}
+.metric-card .m-value{font-size:18px;font-weight:700;color:#1d1d1f;font-variant-numeric:tabular-nums}
+.metric-card .m-value.good{color:#059669}
+.metric-card .m-value.bad{color:#dc2626}
+.metric-card .m-value.warn{color:#d97706}
+.case-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px dashed #eee}
+.case-status .cs-label{font-size:11px;font-weight:600;color:#9ca3af}
+.sc-chip{display:inline-flex;align-items:center;font-size:12px;font-weight:600;border-radius:8px;padding:3px 10px;font-variant-numeric:tabular-nums}
+.sc-chip.sc-2xx{background:#dcfce7;color:#166534}
+.sc-chip.sc-4xx{background:#fef9c3;color:#854d0e}
+.sc-chip.sc-5xx{background:#fee2e2;color:#991b1b}
+.sc-chip.sc-other{background:#f3f4f6;color:#6b7280}
+.cr-tag{font-size:11px;font-weight:600;color:#6b7280;background:#f0f0f0;border-radius:10px;padding:2px 8px;display:inline-block}
+
+/* 滚动条 */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px}
+
+/* === 夜间模式 === */
+[data-theme="dark"] body{background:#0f1115}
+[data-theme="dark"] .panel{background:#16181d;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+[data-theme="dark"] .panel-head{border-color:#2a2d35}
+[data-theme="dark"] .panel-head h3{color:#e5e7eb}
+[data-theme="dark"] .bc-field label{color:#9ca3af}
+[data-theme="dark"] select,[data-theme="dark"] .bench-page input[type=text],[data-theme="dark"] .bench-page input[type=number]{background:#1e2128;color:#e5e7eb;border-color:#2a2d35;color-scheme:dark}
+[data-theme="dark"] select option{background:#1e2128;color:#e5e7eb}
+[data-theme="dark"] .cases-table th,[data-theme="dark"] .results-table th{background:#1a1d23;color:#9ca3af;border-color:#2a2d35}
+[data-theme="dark"] .cases-table td,[data-theme="dark"] .results-table td{border-color:#22252c;color:#d1d5db}
+[data-theme="dark"] .cases-table tbody tr:hover,[data-theme="dark"] .results-table tbody tr:hover{background:#1a1d23}
+[data-theme="dark"] .results-table .r-name{color:#e5e7eb}
+[data-theme="dark"] .report-intro{background:#16181d;border-color:#2a2d35}
+[data-theme="dark"] .report-intro .ri-label{color:#6b7280}
+[data-theme="dark"] .report-intro b{color:#e5e7eb}
+[data-theme="dark"] .modal-card{background:#16181d}
+[data-theme="dark"] .modal-head{border-color:#2a2d35}
+[data-theme="dark"] .modal-head h3{color:#e5e7eb}
+[data-theme="dark"] .modal-body{color:#d1d5db}
+[data-theme="dark"] .modal-body h1,[data-theme="dark"] .modal-body h2{color:#e5e7eb;border-color:#2a2d35}
+[data-theme="dark"] .modal-body th{background:#1a1d23;border-color:#2a2d35;color:#d1d5db}
+[data-theme="dark"] .modal-body td{border-color:#2a2d35}
+[data-theme="dark"] .modal-body blockquote{color:#9ca3af;border-color:#2a2d35}
+[data-theme="dark"] .metric-card{background:#1a1d23;border-color:#2a2d35}
+[data-theme="dark"] .metric-card .m-label{color:#9ca3af}
+[data-theme="dark"] .metric-card .m-value{color:#e5e7eb}
+[data-theme="dark"] .case-status{border-color:#2a2d35}
+[data-theme="dark"] .case-status .cs-label{color:#6b7280}
+[data-theme="dark"] .sc-chip.sc-2xx{background:#12251c;color:#6ee7a8}
+[data-theme="dark"] .sc-chip.sc-4xx{background:#2a2313;color:#fcd34d}
+[data-theme="dark"] .sc-chip.sc-5xx{background:#2a1717;color:#fca5a5}
+[data-theme="dark"] .sc-chip.sc-other{background:#1e2128;color:#9ca3af}
+[data-theme="dark"] .cr-tag{background:#2a2d35;color:#9ca3af}
+[data-theme="dark"] .btn-add-case{border-color:#3a3e46;color:#9ca3af}
+[data-theme="dark"] .btn-add-case:hover{border-color:#6366f1;color:#a5b4fc;background:#262a38}
+[data-theme="dark"] .bench-mock-status.ok{background:#12251c;color:#6ee7a8;border-color:#14532d}
+[data-theme="dark"] .bench-mock-status.err{background:#2a1717;color:#fca5a5;border-color:#7f1d1d}
+[data-theme="dark"] .bench-empty{color:#6b7280}
+[data-theme="dark"] .bench-tip{color:#9ca3af}
+[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#3a3e46}

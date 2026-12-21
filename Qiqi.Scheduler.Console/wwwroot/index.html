@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Qiqi Scheduler Console</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='url(%23g)'/><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%236366f1'/><stop offset='1' stop-color='%233b82f6'/></linearGradient></defs><path d='M16 16L16 9M16 16L9.5 21.5M16 16L22.5 21.5' stroke='%23fff' stroke-width='2' stroke-linecap='round' opacity='.85'/><circle cx='16' cy='9' r='2.6' fill='%23fff'/><circle cx='9.5' cy='21.5' r='2.6' fill='%23fff'/><circle cx='22.5' cy='21.5' r='2.6' fill='%23fff'/><circle cx='16' cy='16' r='3.6' fill='%23fff'/></svg>">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@9.1.2/marked.min.js"></script>
+<script>
+// 主题初始化：优先 cookie（手动选择），其次浏览器系统偏好，防闪烁尽早执行
+(function(){
+  try{
+    var m=document.cookie.match(/(?:^|; )scheduler-theme=([^;]+)/);
+    var saved=m?m[1]:null;
+    var theme=saved || (window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    document.documentElement.setAttribute('data-theme',theme);
+  }catch(e){document.documentElement.setAttribute('data-theme','light')}
+})();
+</script>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="header">
+  <h1><span class="logo"><svg viewBox="0 0 16 16" width="15" height="15"><path d="M8 8L8 3.2M8 8L3.8 12M8 8L12.2 12" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".85"/><circle cx="8" cy="3.2" r="1.5" fill="#fff"/><circle cx="3.8" cy="12" r="1.5" fill="#fff"/><circle cx="12.2" cy="12" r="1.5" fill="#fff"/><circle cx="8" cy="8" r="2" fill="#fff"/></svg></span> Qiqi Scheduler Console</h1>
+  <div class="header-right">
+    <select id="time-range" onchange="refreshAll()">
+      <option value="5m">近 5 分钟</option>
+      <option value="30m">近 30 分钟</option>
+      <option value="1h" selected>近 1 小时</option>
+      <option value="2h">近 2 小时</option>
+      <option value="6h">近 6 小时</option>
+      <option value="12h">近 12 小时</option>
+      <option value="24h">近 24 小时</option>
+      <option value="48h">近 48 小时</option>
+    </select>
+    <button class="btn btn-sm header-btn" id="btn-refresh" onclick="manualRefresh()" title="立即刷新">
+      <svg viewBox="0 0 16 16" width="13" height="13"><path fill="currentColor" d="M8 3a5 5 0 1 0 4.9 6h1.54A6.5 6.5 0 1 1 8 1.5V0l3.2 2.5L8 5V3z"/></svg>
+      <span>立即刷新</span>
+    </button>
+    <button class="btn btn-sm header-btn" id="btn-pause" onclick="togglePause()" title="暂停轮询">
+      <svg viewBox="0 0 16 16" width="13" height="13" id="pause-icon"><path fill="currentColor" d="M3 2h4v12H3zM9 2h4v12H9z"/></svg>
+      <svg viewBox="0 0 16 16" width="13" height="13" id="play-icon" style="display:none"><path fill="currentColor" d="M3 2l11 6-11 6z"/></svg>
+      <span id="btn-pause-label">暂停轮询</span>
+    </button>
+    <span class="header-sep"></span>
+    <button class="btn btn-sm header-btn" id="btn-bench" onclick="window.open('bench.html','_blank')" title="在线压测（新标签打开，可同时看实时负载）">
+      <svg viewBox="0 0 16 16" width="13" height="13"><path fill="currentColor" d="M2 3h2v10H2zM6 5h2v8H6zM10 2h2v11h-2zM14 7h2v6h-2z"/></svg>
+      <span>压测</span>
+    </button>
+    <button class="btn btn-sm header-btn" id="btn-doc" onclick="openDocs()" title="查看文档">
+      <svg viewBox="0 0 16 16" width="13" height="13"><path fill="currentColor" d="M3 1.5h7L13 4.5v10H3z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path fill="currentColor" d="M10 1.5V4.5H13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      <span>文档</span>
+    </button>
+    <button class="btn btn-sm header-btn" id="btn-theme" onclick="toggleTheme()" title="切换深色/浅色">
+      <svg viewBox="0 0 16 16" width="13" height="13"><path fill="currentColor" d="M8 1a7 7 0 1 0 0 14 5.5 5.5 0 0 1 0-11 5.5 5.5 0 0 1 3-6.5A7 7 0 0 0 8 1z"/></svg>
+      <span id="btn-theme-label">深色</span>
+    </button>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <div class="sidebar-title">业务系统</div>
+      <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="折叠/展开侧栏">«</button>
+    </div>
+    <div class="service-list" id="service-list"></div>
+    <div class="sidebar-mini" id="sidebar-mini"></div>
+  </div>
+
+  <div class="main">
+    <div class="main-empty" id="main-empty">← 从左侧选择要查看的服务</div>
+    <div class="main-content" id="main-content" style="display:none">
+      <div class="chart-section">
+        <div class="chart-panel" id="panel-rps">
+          <div class="chart-head"><h3>请求吞吐（分钟桶）</h3><button class="btn btn-sm chart-fs" onclick="toggleFullscreen('panel-rps')" title="全屏">⛶</button></div>
+          <div class="chart-box"><canvas id="rps-chart"></canvas><div class="chart-placeholder" id="rps-placeholder">暂无流量数据</div></div>
+        </div>
+        <div class="chart-panel" id="panel-slow">
+          <div class="chart-head"><h3>慢请求（&gt;10s）</h3><button class="btn btn-sm chart-fs" onclick="toggleFullscreen('panel-slow')" title="全屏">⛶</button></div>
+          <div class="chart-box"><canvas id="slow-chart"></canvas><div class="chart-placeholder" id="slow-placeholder">暂无流量数据</div></div>
+        </div>
+        <div class="chart-panel" id="panel-proc">
+          <div class="chart-head"><h3>Pod 处理耗时（分钟桶）</h3><button class="btn btn-sm chart-fs" onclick="toggleFullscreen('panel-proc')" title="全屏">⛶</button></div>
+          <div class="chart-box"><canvas id="proc-chart"></canvas><div class="chart-placeholder" id="proc-placeholder">暂无流量数据</div></div>
+        </div>
+        <div class="chart-panel" id="panel-net">
+          <div class="chart-head"><h3>转发延迟（分钟桶）</h3><button class="btn btn-sm chart-fs" onclick="toggleFullscreen('panel-net')" title="全屏">⛶</button></div>
+          <div class="chart-box"><canvas id="net-chart"></canvas><div class="chart-placeholder" id="net-placeholder">暂无流量数据</div></div>
+        </div>
+        <div class="chart-panel" id="panel-success">
+          <div class="chart-head"><h3>请求成功率</h3><button class="btn btn-sm chart-fs" onclick="toggleFullscreen('panel-success')" title="全屏">⛶</button></div>
+          <div class="chart-box"><canvas id="success-chart"></canvas><div class="chart-placeholder" id="success-placeholder">暂无流量数据</div></div>
+        </div>
+        <div class="chart-panel" id="panel-healthtrend">
+          <div class="chart-head"><h3>降级 / 过载事件（每分钟）</h3><button class="btn btn-sm chart-fs" onclick="toggleFullscreen('panel-healthtrend')" title="全屏">⛶</button></div>
+          <div class="chart-box"><canvas id="health-chart"></canvas><div class="chart-placeholder" id="health-placeholder">暂无数据</div></div>
+        </div>
+      </div>
+
+      <div class="content-row">
+        <div class="detail-panel">
+          <div class="detail-header">
+            <h2 id="detail-title">Pod 明细</h2>
+            <span class="drill-tag" id="drill-tag" style="display:none"></span>
+            <span class="instance-info" id="instance-info" title="控制台进程信息"></span>
+          </div>
+          <div class="alert-bar" id="alert-summary" style="display:none"></div>
+          <div class="filter-bar">
+          <button class="btn btn-sm active filter-btn" data-filter="all"><i class="mini-dot dot-all"></i>全部<span class="btn-count" id="count-all">0</span></button>
+          <button class="btn btn-sm filter-btn" data-filter="alive"><i class="mini-dot dot-green"></i>存活<span class="btn-count" id="count-alive">0</span></button>
+          <button class="btn btn-sm filter-btn" data-filter="dead"><i class="mini-dot dot-red"></i>已死<span class="btn-count" id="count-dead">0</span></button>
+          <button class="btn btn-sm filter-btn" data-filter="degraded"><i class="mini-dot dot-yellow"></i>已降级<span class="btn-count" id="count-degraded">0</span></button>
+          <button class="btn btn-sm filter-btn" data-filter="overloaded"><i class="mini-dot dot-orange"></i>过载<span class="btn-count" id="count-overloaded">0</span></button>
+          <button class="btn btn-sm filter-btn" data-filter="blocked"><i class="mini-dot dot-purple"></i>已屏蔽<span class="btn-count" id="count-blocked">0</span></button>
+          <button class="btn btn-sm filter-btn" data-filter="new"><i class="mini-dot dot-orange"></i>新上线<span class="btn-count" id="count-new">0</span></button>
+        </div>
+        <div class="table-wrap">
+          <table id="pod-table">
+            <thead>
+              <tr>
+                <th data-sort="member">Pod</th>
+                <th data-sort="score">得分</th>
+                <th data-sort="cpu">CPU</th>
+                <th data-sort="memory">内存</th>
+                <th data-sort="pending">排队</th>
+                <th data-sort="inflight">在途</th>
+                <th data-sort="ttl">心跳</th>
+                <th data-sort="alive">存活</th>
+                <th data-sort="status">状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="pagination"></div>
+      </div>
+
+      <div class="side-panel">
+        <div class="chart-panel" id="panel-podshare">
+          <div class="chart-head"><h3>Pod 负载占比</h3><span class="chart-sub" id="podshare-sub"></span></div>
+          <div id="podshare-warn"></div>
+          <div class="podshare-metrics" id="podshare-metrics"></div>
+          <div id="podshare-bars" class="podshare-bars"></div>
+        </div>
+      </div>
+      </div>
+
+      <div class="degrade-panel" id="degrade-panel" style="display:none">
+        <div class="chart-head"><h3>降级队列（30s 窗口）</h3></div>
+        <div id="degrade-body"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="snapshot-popup" class="pod-popup" style="display:none" onclick="event.target===this&&closePopup()">
+  <div class="popup-content" onclick="event.stopPropagation()">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 id="popup-title">原始快照</h3>
+      <button class="btn btn-sm" onclick="closePopup()">关闭</button>
+    </div>
+    <pre id="popup-body"></pre>
+  </div>
+</div>
+
+<div id="docs-popup" class="pod-popup" style="display:none" onclick="event.target===this&&closeDocs()">
+  <div class="docs-content" onclick="event.stopPropagation()">
+    <div class="docs-head">
+      <h3>Qiqi Scheduler 文档</h3>
+      <div class="docs-head-actions">
+        <button class="btn btn-sm" onclick="closeDocs()" title="返回看板">返回看板</button>
+      </div>
+    </div>
+    <div class="docs-layout">
+      <nav class="docs-toc" id="docs-toc"></nav>
+      <div class="docs-body" id="docs-body">加载中...</div>
+    </div>
+  </div>
+</div>
+
+<div id="g-tip"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
